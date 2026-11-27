@@ -79,15 +79,11 @@ export default function Quiz({ onClose, onExplore }: { onClose: () => void; onEx
       {stage === 'intro' && (
         <div className="quiz-body">
           <div className="active-kicker">A Short Self-Inquiry</div>
-          <h1 className="quiz-title">
-            Where is your energy
-            <br />
-            asking for attention?
-          </h1>
+          <h1 className="quiz-title">Where is your energy asking for attention?</h1>
           <p className="quiz-lead">
             Fourteen statements, about three minutes. For each, answer with how true it has felt
-            over the last month — first instinct, no overthinking. Your answers never leave this
-            browser.
+            over the last month{'\u00a0'}— first instinct, no overthinking. Your answers never leave
+            this browser.
           </p>
           <button className="quiz-primary" onClick={() => setStage(0)}>
             Begin <ArrowRight size={18} strokeWidth={1.5} />

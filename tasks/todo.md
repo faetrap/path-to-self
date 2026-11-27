@@ -230,3 +230,7 @@ Done = every goal passes in one clean run, plus your sign-off on G8 → then com
 - [x] Aura glint: light streaks extracted from the artwork (`tasks/tools/glint-mask.py` → `src/assets/figure-glints.webp`, 68 KB) mask a soft band that rises root → crown every 14s (~8s rise, then rest). Transform-only animation; pauses when the tab is hidden, the figure is off screen, or reduced motion is on.
 - [x] Perf cuts that don't change the look: orb pulses now cross-fade a pre-drawn glow (opacity + transform) instead of animating box-shadow (which repainted 7 orbs every frame); figure animations pause while scrolled off screen on phones/tablets. Not measured on a device.
 - [x] Glint strengthened after review ("can't see much"): mask gain up, soft halo around each streak, warmer gold band. Comparison: `tasks/glint-before-after.png`.
+
+## Quiz polish (2026-11-27)
+- [x] Sound on iPhone (reported silent): turning Sound on now sets Safari's Audio Session to "playback" (iPhones mute web audio on the silent switch otherwise), and resumes the AudioContext + plays a silent buffer in the same tap; a remembered "on" unlocks on the first tap. Not verified on a device.
+- [x] Quiz intro: dropped the forced <br> that stranded "energy" on its own line, `text-wrap: balance` on the title, non-breaking space so "—" can't start a line, and on phones the content starts near the top instead of being centred in the tall screen.

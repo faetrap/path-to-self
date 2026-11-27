@@ -1570,6 +1570,8 @@ button:focus-visible {
   font-size: clamp(38px, 4.6vw, 60px);
   line-height: 1.08;
   color: var(--cream);
+  /* Even line lengths, so no single word is left stranded on its own line. */
+  text-wrap: balance;
 }
 
 .quiz-lead {
@@ -2320,6 +2322,16 @@ button:focus-visible {
     opacity: 0;
     transform: translateY(10px);
     filter: blur(4px);
+  }
+}
+
+/* Quiz on phones: start the content near the top (the eye's resting point)
+   instead of centring it in a tall screen, which left a third of the
+   screen empty above the title. */
+@media (max-width: 720px) {
+  .quiz-body {
+    justify-content: flex-start;
+    padding-top: clamp(28px, 9vh, 88px);
   }
 }
 

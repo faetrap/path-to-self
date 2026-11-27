@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { chakras, type Chakra } from './data/chakras';
 import Quiz from './Quiz';
-import { CHAKRA_HZ, loadSoundPref, playBowl, saveSoundPref } from './sound';
+import { CHAKRA_HZ, loadSoundPref, playBowl, saveSoundPref, unlockAudio } from './sound';
 
 // Traditional chakra yantras (petal counts, shapes and bija syllables) by
 // Atarax42 / Holger Koch on Wikimedia Commons, CC0. See assets/chakras/SOURCES.txt.
@@ -407,6 +407,15 @@ export default function App() {
 
   const stacked = useMediaQuery(STACKED_QUERY);
 
+  // Sound remembered as "on" from a previous visit: browsers only allow audio
+  // after a tap, so unlock on the visitor's first one.
+  useEffect(() => {
+    if (!soundRef.current) return;
+    const first = () => unlockAudio(soundRef.current);
+    window.addEventListener('pointerdown', first, { once: true });
+    return () => window.removeEventListener('pointerdown', first);
+  }, []);
+
   // Pause the ambient animations while the tab is hidden.
   useEffect(() => {
     const sync = () => document.documentElement.classList.toggle('page-hidden', document.hidden);
@@ -497,7 +506,8 @@ export default function App() {
     const next = !soundOn;
     setSoundOn(next);
     saveSoundPref(next);
-    if (next) playBowl(CHAKRA_HZ[activeIndexRef.current]); // a preview, and unlocks audio
+    unlockAudio(next);
+    if (next) playBowl(CHAKRA_HZ[activeIndexRef.current]); // a preview of the tone
   }
 
   // Map <-> quiz: a short cross-fade (View Transitions API) instead of a
