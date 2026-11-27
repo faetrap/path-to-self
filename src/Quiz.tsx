@@ -34,7 +34,59 @@ const readings: string[] = [
 
 type Stage = 'intro' | 'result' | number;
 
-export default function Quiz({ onClose, onExplore }: { onClose: () => void; onExplore: (index: number) => void }) {
+const STORE_KEY = 'path-to-self-quiz';
+
+export type QuizResult = {
+  /** Strain score per chakra, root to crown. */
+  totals: number[];
+  /** The chakra to start with (lowest of any tie), or -1 if nothing stood out. */
+  topIndex: number;
+  /** Every chakra sharing the top score (empty when nothing stood out). */
+  tied: number[];
+};
+
+export function scoreTotals(totals: number[]): QuizResult {
+  const max = Math.max(...totals);
+  if (max <= 0) return { totals, topIndex: -1, tied: [] };
+  const tied = totals.flatMap((t, i) => (t === max ? [i] : []));
+  // Ties go to the lower center: the system is traditionally worked root first.
+  return { totals, topIndex: tied[0], tied };
+}
+
+/** "a", "a and b", "a, b and c" */
+function listJoin(items: string[]) {
+  return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+}
+
+function totalsFrom(answers: number[]) {
+  return chakras.map((_, i) =>
+    questions.reduce((sum, q, qi) => (q.chakra === i ? sum + Math.max(0, answers[qi]) : sum), 0)
+  );
+}
+
+/** The last finished quiz in this browser, if any (never leaves the browser). */
+export function loadLastResult(): (QuizResult & { when: string }) | null {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return null;
+    const saved = JSON.parse(raw) as { when?: string; totals?: number[] };
+    if (!saved.when || !Array.isArray(saved.totals) || saved.totals.length !== chakras.length) return null;
+    return { when: saved.when, ...scoreTotals(saved.totals) };
+  } catch {
+    return null;
+  }
+}
+
+export default function Quiz({
+  onClose,
+  onExplore,
+  onLead
+}: {
+  onClose: () => void;
+  onExplore: (index: number) => void;
+  /** Called with the chakra currently leading (-1 for none), to tint the mist. */
+  onLead?: (index: number) => void;
+}) {
   const [stage, setStage] = useState<Stage>('intro');
   const [answers, setAnswers] = useState<number[]>(Array(questions.length).fill(-1));
 
@@ -43,26 +95,26 @@ export default function Quiz({ onClose, onExplore }: { onClose: () => void; onEx
     const next = [...answers];
     next[stage] = value;
     setAnswers(next);
+    onLead?.(scoreTotals(totalsFrom(next)).topIndex);
     if (stage + 1 < questions.length) {
       setStage(stage + 1);
     } else {
-      const totals = chakras.map((_, i) =>
-        questions.reduce((sum, q, qi) => (q.chakra === i ? sum + Math.max(0, next[qi]) : sum), 0)
-      );
-      localStorage.setItem(
-        'path-to-self-quiz',
-        JSON.stringify({ when: new Date().toISOString(), totals })
-      );
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify({ when: new Date().toISOString(), totals: totalsFrom(next) }));
+      } catch {
+        // Private mode or storage full: the result still shows, it just isn't remembered.
+      }
       setStage('result');
     }
   }
 
-  const totals = chakras.map((_, i) =>
-    questions.reduce((sum, q, qi) => (q.chakra === i ? sum + Math.max(0, answers[qi]) : sum), 0)
-  );
+  const totals = totalsFrom(answers);
   const maxTotal = Math.max(...totals, 1);
-  const topIndex = totals.indexOf(Math.max(...totals));
+  const result = scoreTotals(totals);
+  const calm = result.topIndex < 0;
+  const topIndex = calm ? 0 : result.topIndex;
   const top = chakras[topIndex];
+  const alsoTied = result.tied.slice(1).map((i) => chakras[i]);
 
   return (
     <div className="quiz-shell">
@@ -121,7 +173,34 @@ export default function Quiz({ onClose, onExplore }: { onClose: () => void; onEx
         </div>
       )}
 
-      {stage === 'result' && (
+      {stage === 'result' && calm && (
+        <div className="quiz-body">
+          <div className="active-kicker">Your Result</div>
+          <h1 className="quiz-title">Nothing is calling out loudly right now.</h1>
+          <p className="quiz-lead">
+            None of the statements felt true for you this past month, so no center stands out as
+            asking for care. That is worth noticing in itself. Explore wherever you are drawn, or
+            come back to the quiz when things feel less settled.
+          </p>
+          <div className="quiz-actions">
+            <button className="quiz-primary" onClick={onClose}>
+              Explore the chakras <ArrowRight size={18} strokeWidth={1.5} />
+            </button>
+            <button
+              className="quiz-back"
+              onClick={() => {
+                setAnswers(Array(questions.length).fill(-1));
+                onLead?.(-1);
+                setStage('intro');
+              }}
+            >
+              Retake the quiz
+            </button>
+          </div>
+        </div>
+      )}
+
+      {stage === 'result' && !calm && (
         <div className="quiz-body">
           <div className="active-kicker">Your Result</div>
           <div className="quiz-result-number ink" style={{ '--chakra': top.color } as React.CSSProperties}>
@@ -134,6 +213,15 @@ export default function Quiz({ onClose, onExplore }: { onClose: () => void; onEx
             {top.subtitle}
           </p>
           <p className="quiz-lead">{readings[topIndex]}</p>
+          {alsoTied.length > 0 && (
+            <p className="quiz-tie">
+              {alsoTied.length === chakras.length - 1
+                ? 'Every center scored the same, so none is calling louder than the rest.'
+                : `${listJoin(alsoTied.map((c) => `${c.id} ${c.name}`))} scored the same.`}{' '}
+              When centers tie, begin with the lower one: the system is traditionally worked from the
+              root up.
+            </p>
+          )}
 
           <div className="quiz-chart-head">Signs of strain, by center</div>
           <div className="quiz-chart" aria-label="Strain signals for all seven centers">
@@ -167,6 +255,7 @@ export default function Quiz({ onClose, onExplore }: { onClose: () => void; onEx
               className="quiz-back"
               onClick={() => {
                 setAnswers(Array(questions.length).fill(-1));
+                onLead?.(-1);
                 setStage('intro');
               }}
             >

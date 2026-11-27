@@ -16,7 +16,7 @@ import {
   X
 } from 'lucide-react';
 import { chakras, type Chakra } from './data/chakras';
-import Quiz from './Quiz';
+import Quiz, { loadLastResult } from './Quiz';
 import { CHAKRA_HZ, loadSoundPref, playBowl, saveSoundPref, unlockAudio } from './sound';
 
 // Traditional chakra yantras (petal counts, shapes and bija syllables) by
@@ -36,6 +36,45 @@ function ChakraSigil({ chakra, active = false }: { chakra: Chakra; active?: bool
       aria-hidden="true"
       draggable={false}
     />
+  );
+}
+
+/**
+ * The quiz entry card. If this browser has finished the quiz before, it
+ * shows that result (kept only in this browser) and invites a retake.
+ */
+function QuizCard({ className, onOpen, last }: { className: string; onOpen: () => void; last: ReturnType<typeof loadLastResult> }) {
+  const when = last ? new Date(last.when).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
+  const top = last && last.topIndex >= 0 ? chakras[last.topIndex] : null;
+  return (
+    <button className={className} onClick={onOpen}>
+      <Compass size={20} strokeWidth={1.4} />
+      <span className="quiz-cta-text">
+        {!last && (
+          <>
+            <strong>Take the Chakra Quiz</strong>
+            <em>Find where your energy is asking for attention</em>
+          </>
+        )}
+        {last && top && (
+          <>
+            <strong>
+              Your last result: <span className="ink" style={{ '--chakra': top.color } as React.CSSProperties}>{top.name}</span>
+            </strong>
+            <em>
+              {top.keywords.split('+')[0].trim()} · {when}. Tap to retake
+            </em>
+          </>
+        )}
+        {last && !top && (
+          <>
+            <strong>Take the Chakra Quiz</strong>
+            <em>Last time ({when}) nothing stood out. Tap to retake</em>
+          </>
+        )}
+      </span>
+      <ArrowRight size={18} strokeWidth={1.5} />
+    </button>
   );
 }
 
@@ -498,6 +537,13 @@ export default function App() {
   const [revealTick, setRevealTick] = useState(0);
   const [showBar, setShowBar] = useState(false);
 
+  const [quizLead, setQuizLead] = useState(-1);
+  const [lastResult, setLastResult] = useState(loadLastResult);
+  // Re-read after the quiz, so the card reflects a result just finished.
+  useEffect(() => {
+    if (view === 'map') setLastResult(loadLastResult());
+    else setQuizLead(-1);
+  }, [view]);
   const [soundOn, setSoundOn] = useState(loadSoundPref);
   const soundRef = useRef(soundOn);
   soundRef.current = soundOn;
@@ -595,23 +641,14 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  if (view === 'quiz') {
-    return (
-      <Quiz
-        onClose={() => switchView('map')}
-        onExplore={(index) => {
-          chooseChakra(index);
-          switchView('map');
-        }}
-      />
-    );
-  }
-
-  return (
-    <main className="app-shell">
+  // The quiz tints the mist toward whichever center is leading; before any
+  // answer it rests on the site's gold.
+  const mistColor = view === 'quiz' ? (quizLead >= 0 ? chakras[quizLead].color : '#c9a45c') : active.color;
+  const ambient = (
+    <>
       <div
         className="mist"
-        style={{ '--mist': active.color } as React.CSSProperties}
+        style={{ '--mist': mistColor } as React.CSSProperties}
         aria-hidden="true"
       >
         <span />
@@ -640,6 +677,28 @@ export default function App() {
           />
         ))}
       </div>
+    </>
+  );
+
+  if (view === 'quiz') {
+    return (
+      <>
+        {ambient}
+        <Quiz
+          onLead={setQuizLead}
+          onClose={() => switchView('map')}
+          onExplore={(index) => {
+            chooseChakra(index);
+            switchView('map');
+          }}
+        />
+      </>
+    );
+  }
+
+  return (
+    <main className="app-shell">
+      {ambient}
       <section className="left-panel">
         <header className="micro-row site-eyebrow">
           <Sparkle size={20} strokeWidth={1.4} />
@@ -654,14 +713,7 @@ export default function App() {
         </p>
 
         {/* Journey: start with the quiz, or go straight to a chakra. */}
-        <button className="quiz-cta spotlight" onClick={() => switchView('quiz')}>
-          <Compass size={20} strokeWidth={1.4} />
-          <span className="quiz-cta-text">
-            <strong>Take the Chakra Quiz</strong>
-            <em>Find where your energy is asking for attention</em>
-          </span>
-          <ArrowRight size={18} strokeWidth={1.5} />
-        </button>
+        <QuizCard className="quiz-cta spotlight" onOpen={() => switchView('quiz')} last={lastResult} />
 
         <div className="map-label">
           <Sparkle size={18} strokeWidth={1.2} />
@@ -702,14 +754,7 @@ export default function App() {
       </section>
 
       <section className="center-panel">
-        <button className="quiz-cta quiz-cta-mobile spotlight" onClick={() => switchView('quiz')}>
-          <Compass size={20} strokeWidth={1.4} />
-          <span className="quiz-cta-text">
-            <strong>Take the Chakra Quiz</strong>
-            <em>Find where your energy is asking for attention</em>
-          </span>
-          <ArrowRight size={18} strokeWidth={1.5} />
-        </button>
+        <QuizCard className="quiz-cta quiz-cta-mobile spotlight" onOpen={() => switchView('quiz')} last={lastResult} />
         <p className="tap-hint">Or tap a chakra to explore</p>
         <BodyFigure
           activeIndex={activeIndex}

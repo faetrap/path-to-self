@@ -1542,6 +1542,20 @@ button:focus-visible {
   padding: clamp(20px, 3vw, 40px) clamp(20px, 5vw, 64px);
 }
 
+/* Quiz content sits above the shared mist and light orbs (z 2). */
+.quiz-shell > * {
+  position: relative;
+  z-index: 3;
+}
+
+.quiz-tie {
+  margin: -16px 0 26px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted);
+  max-width: 520px;
+}
+
 .quiz-header {
   display: flex;
   justify-content: space-between;

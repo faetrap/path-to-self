@@ -234,3 +234,7 @@ Done = every goal passes in one clean run, plus your sign-off on G8 → then com
 ## Quiz polish (2026-11-27)
 - [x] Sound on iPhone (reported silent): turning Sound on now sets Safari's Audio Session to "playback" (iPhones mute web audio on the silent switch otherwise), and resumes the AudioContext + plays a silent buffer in the same tap; a remembered "on" unlocks on the first tap. Not verified on a device.
 - [x] Quiz intro: dropped the forced <br> that stranded "energy" on its own line, `text-wrap: balance` on the title, non-breaking space so "—" can't start a line, and on phones the content starts near the top instead of being centred in the tall screen.
+- [x] Quiz bugs: saving the result is now wrapped (Safari private mode could throw and block the result screen); all "Not really" gets its own calm result instead of a false Muladhara reading; ties go to the lower center with a note naming the others (special wording when all seven tie).
+- [x] Atmosphere on the quiz: same mist + light orbs as the map; mist starts gold and tints toward whichever center is leading as you answer.
+- [x] Remember last result: the quiz card on the map shows "Your last result: <name>" (or "nothing stood out") with the date and "Tap to retake"; read from this browser only.
+- Verified: normal, calm, 2-way and 7-way ties, storage throwing (no errors, result still shown), mist colour follows the lead. Checks pass at 430×860, 900×700, 1366×768, 1440×900.
