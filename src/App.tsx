@@ -39,41 +39,83 @@ function ChakraSigil({ chakra, active = false }: { chakra: Chakra; active?: bool
   );
 }
 
+/** A ring that fills clockwise to `pct` (0..1); the shared quiz-score symbol. */
+function ScoreRing({ pct, className }: { pct: number; className: string }) {
+  return (
+    <svg className={className} viewBox="0 0 36 36" aria-hidden="true">
+      <circle className="ring-track" cx="18" cy="18" r="16" />
+      <circle
+        className="ring-arc"
+        cx="18"
+        cy="18"
+        r="16"
+        pathLength={100}
+        strokeDasharray={`${Math.max(0, Math.min(1, pct)) * 100} 100`}
+        transform="rotate(-90 18 18)"
+      />
+    </svg>
+  );
+}
+
+/** Highest strain one chakra can score: 2 statements x "Almost always" (3). */
+const MAX_CHAKRA_SCORE = 6;
+
+/** Balance 0..1 per chakra on an absolute scale: 1 = no strain, 0 = maximum. */
+const balanceOf = (totals: number[]) => totals.map((t) => Math.max(0, 1 - t / MAX_CHAKRA_SCORE));
+
+/** "8 Dec 2026": day month year, the same everywhere the result is dated. */
+function formatResultDate(iso: string) {
+  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
 /**
  * The quiz entry card. If this browser has finished the quiz before, it
  * shows that result (kept only in this browser) and invites a retake.
  */
 function QuizCard({ className, onOpen, last }: { className: string; onOpen: () => void; last: ReturnType<typeof loadLastResult> }) {
-  const when = last ? new Date(last.when).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
-  const top = last && last.topIndex >= 0 ? chakras[last.topIndex] : null;
+  if (!last) {
+    return (
+      <button className={className} onClick={onOpen}>
+        <Compass size={20} strokeWidth={1.4} />
+        <span className="quiz-cta-text">
+          <strong>Take the Chakra Quiz</strong>
+          <em>Find where your energy is asking for attention</em>
+        </span>
+        <ArrowRight size={18} strokeWidth={1.5} />
+      </button>
+    );
+  }
+  // Returning visitor, read top to bottom: what this is, the result, when it
+  // was taken, then the action.
+  const top = last.topIndex >= 0 ? chakras[last.topIndex] : null;
   return (
-    <button className={className} onClick={onOpen}>
-      <Compass size={20} strokeWidth={1.4} />
+    <button className={`${className} has-result`} onClick={onOpen}>
+      {top ? (
+        <span className="card-symbol" style={{ '--chakra': top.color } as React.CSSProperties}>
+          <ScoreRing className="card-ring" pct={balanceOf(last.totals)[last.topIndex]} />
+        </span>
+      ) : (
+        <Compass size={20} strokeWidth={1.4} />
+      )}
       <span className="quiz-cta-text">
-        {!last && (
-          <>
-            <strong>Take the Chakra Quiz</strong>
-            <em>Find where your energy is asking for attention</em>
-          </>
+        <span className="qc-label">Your chakra quiz result</span>
+        {top ? (
+          <span className="qc-result">
+            <span className="ink" style={{ '--chakra': top.color } as React.CSSProperties}>
+              {top.name}
+            </span>{' '}
+            needs more care.
+          </span>
+        ) : (
+          <span className="qc-result">No center needs extra care.</span>
         )}
-        {last && top && (
-          <>
-            <strong>
-              Your last result: <span className="ink" style={{ '--chakra': top.color } as React.CSSProperties}>{top.name}</span>
-            </strong>
-            <em>
-              {top.keywords.split('+')[0].trim()} · {when}. Tap to retake
-            </em>
-          </>
-        )}
-        {last && !top && (
-          <>
-            <strong>Take the Chakra Quiz</strong>
-            <em>Last time ({when}) nothing stood out. Tap to retake</em>
-          </>
-        )}
+        <span className="qc-foot">
+          <span className="qc-meta">Last updated {formatResultDate(last.when)}</span>
+          <span className="qc-action">
+            Retake quiz <ArrowRight size={16} strokeWidth={1.6} />
+          </span>
+        </span>
       </span>
-      <ArrowRight size={18} strokeWidth={1.5} />
     </button>
   );
 }
@@ -132,7 +174,8 @@ function BodyFigure({
   coords,
   calibrate,
   onMove,
-  burst
+  burst,
+  balance
 }: {
   activeIndex: number;
   onSelect: (index: number) => void;
@@ -140,6 +183,8 @@ function BodyFigure({
   calibrate: boolean;
   onMove: (index: number, top: number, x: number) => void;
   burst: number;
+  /** 0..1 per chakra (1 = balanced); when set, orbs get score rings. */
+  balance?: number[] | null;
 }) {
   // The frame is locked to the artwork's aspect ratio and sized to fit the
   // viewport (letterboxed, not cropped), so orbs can be placed by percentage
@@ -206,6 +251,7 @@ function BodyFigure({
             aria-label={`Select ${chakra.name}`}
           >
             <span className="orb" />
+            {balance && <ScoreRing className="orb-ring" pct={balance[index]} />}
             {calibrate && <span className="orb-crosshair" />}
             {!calibrate && (
               // Anatomy-plate label: a dotted leader line out to the name,
@@ -455,6 +501,20 @@ export default function App() {
     return () => window.removeEventListener('pointerdown', first);
   }, []);
 
+  // Opening moment, once per page load: the figure fades in, the orbs light
+  // one by one from root to crown, and the title comes into focus. Purely
+  // visual: everything is clickable throughout. Skipped with reduced motion.
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const root = document.documentElement;
+    root.classList.add('intro-play');
+    const done = window.setTimeout(() => root.classList.remove('intro-play'), 2900);
+    return () => {
+      window.clearTimeout(done);
+      root.classList.remove('intro-play');
+    };
+  }, []);
+
   // Pause the ambient animations while the tab is hidden.
   useEffect(() => {
     const sync = () => document.documentElement.classList.toggle('page-hidden', document.hidden);
@@ -463,8 +523,10 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', sync);
   }, []);
 
-  // Cursor light: a small glow that drifts after the mouse, only while it's
-  // over the figure (mouse/trackpad only, and not with reduced motion).
+  // Cursor light: a small glow that drifts after the mouse, over the figure on
+  // the map and anywhere on the quiz (mouse/trackpad only, not with reduced
+  // motion). Re-attached on every view switch: each view renders its own
+  // light element, so a one-time hookup went dead after visiting the quiz.
   const cursorLightRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (!window.matchMedia('(hover: hover)').matches) return;
@@ -481,7 +543,7 @@ export default function App() {
     function onMove(event: PointerEvent) {
       const overFigure =
         event.pointerType === 'mouse' &&
-        !!(event.target as HTMLElement | null)?.closest?.('.figure-backdrop') &&
+        !!(event.target as HTMLElement | null)?.closest?.(view === 'quiz' ? '.quiz-shell' : '.figure-backdrop') &&
         !document.querySelector('[role=dialog]');
       el!.classList.toggle('on', overFigure);
       if (!overFigure) return;
@@ -505,7 +567,7 @@ export default function App() {
       document.documentElement.removeEventListener('pointerleave', onLeave);
       cancelAnimationFrame(raf);
     };
-  }, []);
+  }, [view]);
 
   // Pause the figure's own animations (orb pulses, glint) while it's scrolled
   // out of view on phones and tablets: nothing visible changes.
@@ -539,6 +601,22 @@ export default function App() {
 
   const [quizLead, setQuizLead] = useState(-1);
   const [lastResult, setLastResult] = useState(loadLastResult);
+  const [showResultGlow, setShowResultGlow] = useState(() => {
+    try {
+      return localStorage.getItem('pts-result-glow') !== 'off';
+    } catch {
+      return true;
+    }
+  });
+  function toggleResultGlow() {
+    const next = !showResultGlow;
+    setShowResultGlow(next);
+    try {
+      localStorage.setItem('pts-result-glow', next ? 'on' : 'off');
+    } catch {
+      // not remembered; fine
+    }
+  }
   // Re-read after the quiz, so the card reflects a result just finished.
   useEffect(() => {
     if (view === 'map') setLastResult(loadLastResult());
@@ -677,6 +755,7 @@ export default function App() {
           />
         ))}
       </div>
+      <span className="cursor-light" ref={cursorLightRef} aria-hidden="true" />
     </>
   );
 
@@ -705,7 +784,11 @@ export default function App() {
           <span>An Anatomy of Consciousness</span>
         </header>
 
-        <h1>Path<br />to Self</h1>
+        <h1 className="panel-title">
+          Path
+          <br />
+          <span className="h1-to">to</span> Self
+        </h1>
         <div className="rule" />
         <p className="intro">
           An interactive journey through the chakras, the energy centers that shape our physiology,
@@ -754,6 +837,12 @@ export default function App() {
       </section>
 
       <section className="center-panel">
+        {/* Desktop: the page title sits centred above the figure, like the
+            title on a book plate. The left-panel h1 takes over on smaller
+            layouts; CSS shows exactly one of the two. */}
+        <h1 className="hero-masthead">
+          Path <span className="h1-to">to</span> Self
+        </h1>
         <QuizCard className="quiz-cta quiz-cta-mobile spotlight" onOpen={() => switchView('quiz')} last={lastResult} />
         <p className="tap-hint">Or tap a chakra to explore</p>
         <BodyFigure
@@ -765,7 +854,21 @@ export default function App() {
             setCoords((prev) => prev.map((p, i) => (i === index ? { top, x } : p)))
           }
           burst={burst}
+          balance={showResultGlow && lastResult ? balanceOf(lastResult.totals) : null}
         />
+        {lastResult && (
+          // Says exactly what the rings mean, so they never read as decoration.
+          <button className="result-chip" onClick={toggleResultGlow} aria-pressed={showResultGlow}>
+            {showResultGlow ? (
+              <>
+                Unfilled rings are asking for more care.
+                <span className="result-chip-action">Hide quiz results</span>
+              </>
+            ) : (
+              <span className="result-chip-action">See quiz results</span>
+            )}
+          </button>
+        )}
         <div className="chakra-chips" role="group" aria-label="Choose a chakra">
           {chakras.map((chakra, index) => (
             <button
@@ -790,16 +893,7 @@ export default function App() {
           <div className="chakra-lockup">
             <span className="chakra-number ink" style={{ '--chakra': active.color } as React.CSSProperties}>{active.id}</span>
             <div>
-              <h2
-                style={{
-                  fontSize:
-                    active.name.length > 11
-                      ? 'clamp(36px, 2.9vw, 48px)'
-                      : active.name.length > 8
-                        ? 'clamp(40px, 3.2vw, 54px)'
-                        : 'clamp(42px, 3.4vw, 58px)'
-                }}
-              >
+              <h2 className={active.name.length > 11 ? 'name-long' : active.name.length > 8 ? 'name-mid' : undefined}>
                 {active.name}
               </h2>
               <p className="subtitle ink" style={{ '--chakra': active.color } as React.CSSProperties}>{active.subtitle}</p>
@@ -971,7 +1065,6 @@ export default function App() {
       <div className="wordmark" aria-hidden="true">
         <span>Path to Self</span>
       </div>
-      <span className="cursor-light" ref={cursorLightRef} aria-hidden="true" />
 
       {overlay === 'about' && <AboutOverlay onClose={() => setOverlay(null)} />}
       {overlay === 'journal' && <JournalOverlay chakra={active} onClose={() => setOverlay(null)} />}

@@ -238,3 +238,12 @@ Done = every goal passes in one clean run, plus your sign-off on G8 → then com
 - [x] Atmosphere on the quiz: same mist + light orbs as the map; mist starts gold and tints toward whichever center is leading as you answer.
 - [x] Remember last result: the quiz card on the map shows "Your last result: <name>" (or "nothing stood out") with the date and "Tap to retake"; read from this browser only.
 - Verified: normal, calm, 2-way and 7-way ties, storage throwing (no errors, result still shown), mist colour follows the lead. Checks pass at 430×860, 900×700, 1366×768, 1440×900.
+
+## Hero, opening moment, quiz on the figure (2026-12-11)
+- [x] Quiz: "Retake the quiz" aligned with Explore; cursor light re-attaches after visiting the quiz (was dead after one visit) and now also shows on the quiz; spotlight on answer buttons.
+- [x] Hero: "Path to Self" masthead centred above the figure on desktop (title ~2.5x the chakra name, was ~1.5x); left-panel title on tablet/phone; italic gold "to" everywhere. Chakra name sizes moved from inline styles to classes.
+- [x] Link previews: description, og/twitter tags, 1200x630 og-image, favicon + apple-touch-icon (`tasks/tools/og-image.py`, Day Roman from the user's download).
+- [x] Opening moment: figure fades in from blur, orbs light root -> crown (170ms stagger), title comes into focus; skipped with reduced motion.
+- [x] Quiz result on the figure: gold score rings fill to each center's balance on an absolute 0-6 scale (1 - strain/6; full = settled, unfilled = asking for care). Selection keeps the glow, so the signals don't compete. Explainer: "Unfilled rings are asking for more care." with Hide/See quiz results. Brightness version removed.
+- [x] Quiz card hierarchy: label -> "<Chakra> needs more care." -> "Last updated 8 Dec 2026" -> "Retake quiz" (14px CTA); shared ring symbol with the result's colour dot.
+- Checks: G1-G7, G9 pass at 1440x900, 1366x768, 768x1024, 375x812; ring fills verified against scores; no console errors. Not yet deployed; iPhone sound still unverified on a device.

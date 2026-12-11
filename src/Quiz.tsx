@@ -158,7 +158,7 @@ export default function Quiz({
             {scale.map((label, value) => (
               <button
                 key={label}
-                className={`quiz-option${answers[stage] === value ? ' chosen' : ''}`}
+                className={`quiz-option spotlight${answers[stage] === value ? ' chosen' : ''}`}
                 onClick={() => answer(value)}
               >
                 {label}
