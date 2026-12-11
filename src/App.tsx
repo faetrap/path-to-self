@@ -856,19 +856,6 @@ export default function App() {
           burst={burst}
           balance={showResultGlow && lastResult ? balanceOf(lastResult.totals) : null}
         />
-        {lastResult && (
-          // Says exactly what the rings mean, so they never read as decoration.
-          <button className="result-chip" onClick={toggleResultGlow} aria-pressed={showResultGlow}>
-            {showResultGlow ? (
-              <>
-                Unfilled rings are asking for more care.
-                <span className="result-chip-action">Hide quiz results</span>
-              </>
-            ) : (
-              <span className="result-chip-action">See quiz results</span>
-            )}
-          </button>
-        )}
         <div className="chakra-chips" role="group" aria-label="Choose a chakra">
           {chakras.map((chakra, index) => (
             <button
@@ -884,6 +871,21 @@ export default function App() {
             </button>
           ))}
         </div>
+        {lastResult && (
+          // Says exactly what the rings mean, so they never read as decoration.
+          // After the chips: on phones the chip row overlaps the figure's foot,
+          // so anything placed before it gets covered.
+          <button className="result-chip" onClick={toggleResultGlow} aria-pressed={showResultGlow}>
+            {showResultGlow ? (
+              <>
+                Unfilled rings are asking for more care.
+                <span className="result-chip-action">Hide quiz results</span>
+              </>
+            ) : (
+              <span className="result-chip-action">See quiz results</span>
+            )}
+          </button>
+        )}
       </section>
 
       <section className="right-panel" ref={rightPanelRef}>
