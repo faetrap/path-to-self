@@ -230,3 +230,21 @@ Done = every goal passes in one clean run, plus your sign-off on G8 → then com
 - [x] Aura glint: light streaks extracted from the artwork (`tasks/tools/glint-mask.py` → `src/assets/figure-glints.webp`, 68 KB) mask a soft band that rises root → crown every 14s (~8s rise, then rest). Transform-only animation; pauses when the tab is hidden, the figure is off screen, or reduced motion is on.
 - [x] Perf cuts that don't change the look: orb pulses now cross-fade a pre-drawn glow (opacity + transform) instead of animating box-shadow (which repainted 7 orbs every frame); figure animations pause while scrolled off screen on phones/tablets. Not measured on a device.
 - [x] Glint strengthened after review ("can't see much"): mask gain up, soft halo around each streak, warmer gold band. Comparison: `tasks/glint-before-after.png`.
+
+## Quiz polish (2026-11-27)
+- [x] Sound on iPhone (reported silent): turning Sound on now sets Safari's Audio Session to "playback" (iPhones mute web audio on the silent switch otherwise), and resumes the AudioContext + plays a silent buffer in the same tap; a remembered "on" unlocks on the first tap. Not verified on a device.
+- [x] Quiz intro: dropped the forced <br> that stranded "energy" on its own line, `text-wrap: balance` on the title, non-breaking space so "—" can't start a line, and on phones the content starts near the top instead of being centred in the tall screen.
+- [x] Quiz bugs: saving the result is now wrapped (Safari private mode could throw and block the result screen); all "Not really" gets its own calm result instead of a false Muladhara reading; ties go to the lower center with a note naming the others (special wording when all seven tie).
+- [x] Atmosphere on the quiz: same mist + light orbs as the map; mist starts gold and tints toward whichever center is leading as you answer.
+- [x] Remember last result: the quiz card on the map shows "Your last result: <name>" (or "nothing stood out") with the date and "Tap to retake"; read from this browser only.
+- Verified: normal, calm, 2-way and 7-way ties, storage throwing (no errors, result still shown), mist colour follows the lead. Checks pass at 430×860, 900×700, 1366×768, 1440×900.
+
+## Hero, opening moment, quiz on the figure (2026-12-11)
+- [x] Quiz: "Retake the quiz" aligned with Explore; cursor light re-attaches after visiting the quiz (was dead after one visit) and now also shows on the quiz; spotlight on answer buttons.
+- [x] Hero: "Path to Self" masthead centred above the figure on desktop (title ~2.5x the chakra name, was ~1.5x); left-panel title on tablet/phone; italic gold "to" everywhere. Chakra name sizes moved from inline styles to classes.
+- [x] Link previews: description, og/twitter tags, 1200x630 og-image, favicon + apple-touch-icon (`tasks/tools/og-image.py`, Day Roman from the user's download).
+- [x] Opening moment: figure fades in from blur, orbs light root -> crown (170ms stagger), title comes into focus; skipped with reduced motion.
+- [x] Quiz result on the figure: gold score rings fill to each center's balance on an absolute 0-6 scale (1 - strain/6; full = settled, unfilled = asking for care). Selection keeps the glow, so the signals don't compete. Explainer: "Unfilled rings are asking for more care." with Hide/See quiz results. Brightness version removed.
+- [x] Quiz card hierarchy: label -> "<Chakra> needs more care." -> "Last updated 8 Dec 2026" -> "Retake quiz" (14px CTA); shared ring symbol with the result's colour dot.
+- Checks: G1-G7, G9 pass at 1440x900, 1366x768, 768x1024, 375x812; ring fills verified against scores; no console errors. Not yet deployed; iPhone sound still unverified on a device.
+- [x] Phones: hero centred, title on one line ("Path to Self", 43–58px by width, fits from 320px); quiz card date and "Retake quiz" on separate lines everywhere. Fixed the title reading "Pathto Self" (visually on one line, and for screen readers) by keeping a space after the hidden line break.

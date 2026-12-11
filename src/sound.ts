@@ -9,6 +9,31 @@ export const CHAKRA_HZ = [396, 417, 528, 639, 741, 852, 963];
 
 let ctx: AudioContext | null = null;
 
+type AudioSessionNav = Navigator & { audioSession?: { type: string } };
+
+/**
+ * Call from the tap that turns sound on. iPhones mute web audio while the
+ * ring/silent switch is on silent unless the page declares its audio as
+ * "playback" (Safari's Audio Session API); and the AudioContext must be
+ * created and resumed inside a user gesture. A one-sample silent buffer
+ * finishes the unlock on older iOS.
+ */
+export function unlockAudio(on: boolean) {
+  try {
+    const nav = navigator as AudioSessionNav;
+    if (nav.audioSession) nav.audioSession.type = on ? 'playback' : 'auto';
+    if (!on) return;
+    ctx ??= new AudioContext();
+    if (ctx.state !== 'running') void ctx.resume();
+    const silent = ctx.createBufferSource();
+    silent.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+    silent.connect(ctx.destination);
+    silent.start();
+  } catch {
+    // Audio unavailable: stay silent.
+  }
+}
+
 export function playBowl(freq: number) {
   try {
     ctx ??= new AudioContext();
