@@ -786,7 +786,7 @@ export default function App() {
 
         <h1 className="panel-title">
           Path
-          <br />
+          <br />{' '}
           <span className="h1-to">to</span> Self
         </h1>
         <div className="rule" />

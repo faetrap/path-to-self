@@ -465,11 +465,11 @@ button:focus-visible {
 }
 
 .qc-foot {
+  /* date, then the action on its own line */
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px 12px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
   margin-top: 4px;
 }
 
@@ -2074,8 +2074,23 @@ button:focus-visible {
     padding-bottom: 10px;
   }
 
+  /* Hero centred on one line, echoing the desktop masthead. */
+  .left-panel > .site-eyebrow {
+    justify-content: center;
+  }
+
   .left-panel h1 {
-    font-size: 64px;
+    font-size: clamp(40px, 13.4vw, 64px);
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .left-panel h1 br {
+    display: none;
+  }
+
+  .left-panel .intro {
+    text-align: center;
   }
 
   /* Bigger, immersive figure: portrait cover-crop keeps the central figure
